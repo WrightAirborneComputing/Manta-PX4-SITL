@@ -50,7 +50,7 @@
  * @increment 0.1
  * @group Simulation In Hardware
  */
-PARAM_DEFINE_FLOAT(SIH_MASS, 1.0f);
+PARAM_DEFINE_FLOAT(SIH_MASS, 2.8f);
 
 /**
  * Vehicle inertia about X axis
@@ -64,7 +64,7 @@ PARAM_DEFINE_FLOAT(SIH_MASS, 1.0f);
  * @increment 0.005
  * @group Simulation In Hardware
  */
-PARAM_DEFINE_FLOAT(SIH_IXX, 0.025f);
+PARAM_DEFINE_FLOAT(SIH_IXX, 0.0320f);
 
 /**
  * Vehicle inertia about Y axis
@@ -78,7 +78,7 @@ PARAM_DEFINE_FLOAT(SIH_IXX, 0.025f);
  * @increment 0.005
  * @group Simulation In Hardware
  */
-PARAM_DEFINE_FLOAT(SIH_IYY, 0.025f);
+PARAM_DEFINE_FLOAT(SIH_IYY, 0.0436f);
 
 /**
  * Vehicle inertia about Z axis
@@ -92,7 +92,7 @@ PARAM_DEFINE_FLOAT(SIH_IYY, 0.025f);
  * @increment 0.005
  * @group Simulation In Hardware
  */
-PARAM_DEFINE_FLOAT(SIH_IZZ, 0.030f);
+PARAM_DEFINE_FLOAT(SIH_IZZ, 0.0719f);
 
 /**
  * Vehicle cross term inertia xy
@@ -147,7 +147,7 @@ PARAM_DEFINE_FLOAT(SIH_IYZ, 0.0f);
  * @increment 0.5
  * @group Simulation In Hardware
  */
-PARAM_DEFINE_FLOAT(SIH_T_MAX, 5.0f);
+PARAM_DEFINE_FLOAT(SIH_T_MAX,40.0f);
 
 /**
  * Max propeller torque
@@ -179,7 +179,7 @@ PARAM_DEFINE_FLOAT(SIH_Q_MAX, 0.1f);
  * @increment 0.05
  * @group Simulation In Hardware
  */
-PARAM_DEFINE_FLOAT(SIH_L_ROLL, 0.2f);
+PARAM_DEFINE_FLOAT(SIH_L_ROLL, 0.13f);
 
 /**
  * Pitch arm length
@@ -244,7 +244,7 @@ PARAM_DEFINE_FLOAT(SIH_KDW, 0.025f);
  * @max  90
  * @group Simulation In Hardware
  */
-PARAM_DEFINE_FLOAT(SIH_LOC_LAT0, 47.397742f);
+PARAM_DEFINE_FLOAT(SIH_LOC_LAT0, 51.2475f);
 
 /**
  * Initial geodetic longitude
@@ -259,7 +259,7 @@ PARAM_DEFINE_FLOAT(SIH_LOC_LAT0, 47.397742f);
  * @max  180
  * @group Simulation In Hardware
  */
-PARAM_DEFINE_FLOAT(SIH_LOC_LON0, 8.545594f);
+PARAM_DEFINE_FLOAT(SIH_LOC_LON0, -2.7777087245900076f);
 
 /**
  * Initial AMSL ground altitude
@@ -280,7 +280,7 @@ PARAM_DEFINE_FLOAT(SIH_LOC_LON0, 8.545594f);
  * @increment 0.01
  * @group Simulation In Hardware
  */
-PARAM_DEFINE_FLOAT(SIH_LOC_H0, 489.4f);
+PARAM_DEFINE_FLOAT(SIH_LOC_H0, 6.0f);
 
 /**
  * distance sensor minimum range
@@ -336,4 +336,4 @@ PARAM_DEFINE_FLOAT(SIH_T_TAU, 0.05f);
  * @reboot_required true
  * @group Simulation In Hardware
  */
-PARAM_DEFINE_INT32(SIH_VEHICLE_TYPE, 0);
+PARAM_DEFINE_INT32(SIH_VEHICLE_TYPE, 2);
