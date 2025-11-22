@@ -31,6 +31,14 @@ mavlink start -x -u $udp_onboard_payload_port_local -r 4000 -f -m onboard -o $ud
 # Onboard link to gimbal
 mavlink start -x -u $udp_onboard_gimbal_port_local -r 400000 -f -m gimbal -o $udp_onboard_gimbal_port_remote
 
+# SJW
+WIN_IP=172.22.32.1
+mavlink stop-all
+mavlink start -x -u 14550 -o 14550 -r 200000 -m onboard -t "$WIN_IP"
+mavlink start -x -u 14560 -o 14560 -r 200000 -m onboard -t "$WIN_IP"
+mavlink start -x -u 14570 -o 14570 -r 200000 -m onboard -t "$WIN_IP"
+echo "SITL mavlink set to $WIN_IP:14550"
+
 # To display for SIH sitl
 if [ "$PX4_SIMULATOR" = "sihsim" ]; then
 	udp_sihsim_port_local=$((19450+px4_instance))
