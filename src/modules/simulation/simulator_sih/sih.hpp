@@ -1,57 +1,11 @@
-/****************************************************************************
-*
-*   Copyright (c) 2019-2022 PX4 Development Team. All rights reserved.
-*
-* Redistribution and use in source and binary forms, with or without
-* modification, are permitted provided that the following conditions
-* are met:
-*
-* 1. Redistributions of source code must retain the above copyright
-*    notice, this list of conditions and the following disclaimer.
-* 2. Redistributions in binary form must reproduce the above copyright
-*    notice, this list of conditions and the following disclaimer in
-*    the documentation and/or other materials provided with the
-*    distribution.
-* 3. Neither the name PX4 nor the names of its contributors may be
-*    used to endorse or promote products derived from this software
-*    without specific prior written permission.
-*
-* THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-* "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-* LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS
-* FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE
-* COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
-* INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
-* BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS
-* OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED
-* AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
-* LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN
-* ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
-* POSSIBILITY OF SUCH DAMAGE.
-*
-****************************************************************************/
-
 /**
  * @file sih.hpp
  * Simulator in Hardware
  *
- * @author Romain Chiappinelli      <romain.chiap@gmail.com>
+ * @author Steve Wright  <steve@wright-airborne.com>
  *
- * Coriolis g Corporation - January 2019
+ * AAV Ltd - November 2025
  */
-
-// The sensor signals reconstruction and noise levels are from [1]
-// [1] Bulka E, and Nahon M, "Autonomous fixed-wing aerobatics: from theory to flight."
-//     In 2018 IEEE International Conference on Robotics and Automation (ICRA), pp. 6573-6580. IEEE, 2018.
-// The aerodynamic model is from [2]
-// [2] Khan W, supervised by Nahon M, "Dynamics modeling of agile fixed-wing unmanned aerial vehicles."
-//     McGill University (Canada), PhD thesis, 2016.
-// The quaternion integration are from [3]
-// [3] Sveier A, Sjøberg AM, Egeland O. "Applied Runge–Kutta–Munthe-Kaas Integration for the Quaternion Kinematics."
-//     Journal of Guidance, Control, and Dynamics. 2019 Dec;42(12):2747-54.
-// The tailsitter model is from [4]
-// [4] Chiappinelli R, supervised by Nahon M, "Modeling and control of a flying wing tailsitter unmanned aerial vehicle."
-//     McGill University (Canada), Masters Thesis, 2018.
 
 #pragma once
 
@@ -139,11 +93,7 @@ private:
 	static constexpr float T1_K = T1_C - atmosphere::kAbsoluteNullCelsius;   // ground temperature in Kelvin
 	static constexpr float TEMP_GRADIENT = -6.5f / 1000.0f;    // temperature gradient in degrees per metre
 	// Aerodynamic coefficients
-	static constexpr float RHO = 1.225f; 		// air density at sea level [kg/m^3]
-	static constexpr float SPAN = 0.86f; 	// wing span [m]
-	static constexpr float MAC = 0.21f; 	// wing mean aerodynamic chord [m]
-	static constexpr float RP = 0.1f; 	// radius of the propeller [m]
-	static constexpr float FLAP_MAX = M_PI_F / 12.0f; // 15 deg, maximum control surface deflection
+	static constexpr float RHO = 1.225f; 	// air density at sea level [kg/m^3]
 
 	void init_variables();
 
@@ -161,8 +111,7 @@ private:
 	void send_airspeed(const hrt_abstime &time_now_us);
 	void send_dist_snsr(const hrt_abstime &time_now_us);
 	void publish_ground_truth(const hrt_abstime &time_now_us);
-	void generate_fw_aerodynamics(const float roll_cmd, const float pitch_cmd, const float yaw_cmd, const float thrust);
-	void generate_ts_aerodynamics();
+	void generate_manta_aerodynamics(const float roll_cmd, const float pitch_cmd, const float yaw_cmd, const float thrust);
 	void sensor_step();
 	static float computeGravity(double lat);
 
@@ -222,51 +171,24 @@ private:
 
 	enum class VehicleType {Multicopter, FixedWing, TailsitterVTOL, StandardVTOL};
 
-	VehicleType _vehicle = VehicleType::Multicopter;
+	VehicleType _vehicle = VehicleType::TailsitterVTOL;
 
-	// aerodynamic segments for the fixedwing
-	AeroSeg _wing_l = AeroSeg(SPAN / 2.0f, MAC, -4.0f, matrix::Vector3f(0.0f, -SPAN / 4.0f, 0.0f), 3.0f,
-				  SPAN / MAC, MAC / 3.0f);
-	AeroSeg _wing_r = AeroSeg(SPAN / 2.0f, MAC, -4.0f, matrix::Vector3f(0.0f, SPAN / 4.0f, 0.0f), -3.0f,
-				  SPAN / MAC, MAC / 3.0f);
-	AeroSeg _tailplane = AeroSeg(0.3f, 0.1f, 0.0f, matrix::Vector3f(-0.4f, 0.0f, 0.0f), 0.0f, -1.0f, 0.05f, RP);
-	AeroSeg _fin = AeroSeg(0.25, 0.18, 0.0f, matrix::Vector3f(-0.45f, 0.0f, -0.1f), -90.0f, -1.0f, 0.12f, RP);
-	AeroSeg _fuselage = AeroSeg(0.2, 0.8, 0.0f, matrix::Vector3f(0.0f, 0.0f, 0.0f), -90.0f);
+	// Manta components
+	const float RIGHT =  1.0;
+	const float LEFT  = -1.0;
 
-	// aerodynamic segments for the tailsitter
-	static constexpr const int NB_TS_SEG = 11;
-	static constexpr const float TS_AR = 3.13f;
-	static constexpr const float TS_CM = 0.115f;	// longitudinal position of the CM from trailing edge
-	static constexpr const float TS_RP = 0.0625f;	// propeller radius [m]
-	static constexpr const float TS_DEF_MAX = math::radians(39.0f); 	// max deflection
-	matrix::Dcmf _R_S2B = matrix::Dcmf(matrix::Eulerf(0.0f, math::radians(90.0f), 0.0f)); // segment to body 90 deg pitch
-	AeroSeg _ts[NB_TS_SEG] = {
-		AeroSeg(0.0225f, 0.110f, 0.0f, matrix::Vector3f(0.083f - TS_CM, -0.239f, 0.0f), 0.0f, TS_AR),
-		AeroSeg(0.0383f, 0.125f, 0.0f, matrix::Vector3f(0.094f - TS_CM, -0.208f, 0.0f), 0.0f, TS_AR, 0.063f),
-		// AeroSeg(0.0884f, 0.148f, 0.0f, matrix::Vector3f(0.111f-TS_CM, -0.143f, 0.0f), 0.0f, TS_AR, 0.063f, TS_RP),
-		AeroSeg(0.0884f, 0.085f, 0.0f, matrix::Vector3f(0.158f - TS_CM, -0.143f, 0.0f), 0.0f, TS_AR),
-		AeroSeg(0.0884f, 0.063f, 0.0f, matrix::Vector3f(0.047f - TS_CM, -0.143f, 0.0f), 0.0f, TS_AR, 0.063f, TS_RP),
-		AeroSeg(0.0633f, 0.176f, 0.0f, matrix::Vector3f(0.132f - TS_CM, -0.068f, 0.0f), 0.0f, TS_AR, 0.063f),
-		AeroSeg(0.0750f, 0.231f, 0.0f, matrix::Vector3f(0.173f - TS_CM,  0.000f, 0.0f), 0.0f, TS_AR),
-		AeroSeg(0.0633f, 0.176f, 0.0f, matrix::Vector3f(0.132f - TS_CM,  0.068f, 0.0f), 0.0f, TS_AR, 0.063f),
-		// AeroSeg(0.0884f, 0.148f, 0.0f, matrix::Vector3f(0.111f-TS_CM,  0.143f, 0.0f), 0.0f, TS_AR, 0.063f, TS_RP),
-		AeroSeg(0.0884f, 0.085f, 0.0f, matrix::Vector3f(0.158f - TS_CM,  0.143f, 0.0f), 0.0f, TS_AR),
-		AeroSeg(0.0884f, 0.063f, 0.0f, matrix::Vector3f(0.047f - TS_CM,  0.143f, 0.0f), 0.0f, TS_AR, 0.063f, TS_RP),
-		AeroSeg(0.0383f, 0.125f, 0.0f, matrix::Vector3f(0.094f - TS_CM,  0.208f, 0.0f), 0.0f, TS_AR, 0.063f),
-		AeroSeg(0.0225f, 0.110f, 0.0f, matrix::Vector3f(0.083f - TS_CM,  0.239f, 0.0f), 0.0f, TS_AR)
-	};
+	MantaWorld _world    = MantaWorld();
+	MantaWing _wing_left = MantaWing(LEFT);
+	MantaProp _prop_left = MantaProp(LEFT);
+	MantaFlap _flap_left = MantaFlap(LEFT);
+	MantaFin  _fin_left  = MantaFin( LEFT);
 
-	// AeroSeg _ts[NB_TS_SEG] = {
-	// 	AeroSeg(0.0225f, 0.110f, -90.0f, matrix::Vector3f(0.0f, -0.239f, TS_CM-0.083f), 0.0f, TS_AR),
-	// 	AeroSeg(0.0383f, 0.125f, -90.0f, matrix::Vector3f(0.0f, -0.208f, TS_CM-0.094f), 0.0f, TS_AR, 0.063f),
-	// 	AeroSeg(0.0884f, 0.148f, -90.0f, matrix::Vector3f(0.0f, -0.143f, TS_CM-0.111f), 0.0f, TS_AR, 0.063f, TS_RP),
-	// 	AeroSeg(0.0633f, 0.176f, -90.0f, matrix::Vector3f(0.0f, -0.068f, TS_CM-0.132f), 0.0f, TS_AR, 0.063f),
-	// 	AeroSeg(0.0750f, 0.231f, -90.0f, matrix::Vector3f(0.0f,  0.000f, TS_CM-0.173f), 0.0f, TS_AR),
-	// 	AeroSeg(0.0633f, 0.176f, -90.0f, matrix::Vector3f(0.0f,  0.068f, TS_CM-0.132f), 0.0f, TS_AR, 0.063f),
-	// 	AeroSeg(0.0884f, 0.148f, -90.0f, matrix::Vector3f(0.0f,  0.143f, TS_CM-0.111f), 0.0f, TS_AR, 0.063f, TS_RP),
-	// 	AeroSeg(0.0383f, 0.125f, -90.0f, matrix::Vector3f(0.0f,  0.208f, TS_CM-0.094f), 0.0f, TS_AR, 0.063f),
-	// 	AeroSeg(0.0225f, 0.110f, -90.0f, matrix::Vector3f(0.0f,  0.239f, TS_CM-0.083f), 0.0f, TS_AR)
-	// 	};
+	MantaWing _wing_right = MantaWing(RIGHT);
+	MantaProp _prop_right = MantaProp(RIGHT);
+	MantaFlap _flap_right = MantaFlap(RIGHT);
+	MantaFin  _fin_right  = MantaFin( RIGHT);
+
+	MantaPropInteraction _prop_interaction = MantaPropInteraction();
 
 	// parameters
 	MapProjection _lpos_ref{};
@@ -279,28 +201,22 @@ private:
 
 	// parameters defined in sih_params.c
 	DEFINE_PARAMETERS(
-		(ParamInt<px4::params::IMU_GYRO_RATEMAX>) _imu_gyro_ratemax,
-		(ParamInt<px4::params::IMU_INTEG_RATE>) _imu_integration_rate,
-		(ParamFloat<px4::params::SIH_MASS>) _sih_mass,
-		(ParamFloat<px4::params::SIH_IXX>) _sih_ixx,
-		(ParamFloat<px4::params::SIH_IYY>) _sih_iyy,
-		(ParamFloat<px4::params::SIH_IZZ>) _sih_izz,
-		(ParamFloat<px4::params::SIH_IXY>) _sih_ixy,
-		(ParamFloat<px4::params::SIH_IXZ>) _sih_ixz,
-		(ParamFloat<px4::params::SIH_IYZ>) _sih_iyz,
-		(ParamFloat<px4::params::SIH_T_MAX>) _sih_t_max,
-		(ParamFloat<px4::params::SIH_Q_MAX>) _sih_q_max,
-		(ParamFloat<px4::params::SIH_L_ROLL>) _sih_l_roll,
-		(ParamFloat<px4::params::SIH_L_PITCH>) _sih_l_pitch,
-		(ParamFloat<px4::params::SIH_KDV>) _sih_kdv,
-		(ParamFloat<px4::params::SIH_KDW>) _sih_kdw,
-		(ParamFloat<px4::params::SIH_LOC_LAT0>) _sih_lat0,
-		(ParamFloat<px4::params::SIH_LOC_LON0>) _sih_lon0,
-		(ParamFloat<px4::params::SIH_LOC_H0>) _sih_h0,
-		(ParamFloat<px4::params::SIH_DISTSNSR_MIN>) _sih_distance_snsr_min,
-		(ParamFloat<px4::params::SIH_DISTSNSR_MAX>) _sih_distance_snsr_max,
-		(ParamFloat<px4::params::SIH_DISTSNSR_OVR>) _sih_distance_snsr_override,
-		(ParamFloat<px4::params::SIH_T_TAU>) _sih_thrust_tau,
-		(ParamInt<px4::params::SIH_VEHICLE_TYPE>) _sih_vtype
+	    (ParamInt<px4::params::IMU_GYRO_RATEMAX>) _imu_gyro_ratemax,
+	    (ParamInt<px4::params::IMU_INTEG_RATE>) _imu_integration_rate,
+	    (ParamFloat<px4::params::SIH_MASS>) _sih_mass,
+	    (ParamFloat<px4::params::SIH_IXX>) _sih_ixx,
+	    (ParamFloat<px4::params::SIH_IYY>) _sih_iyy,
+	    (ParamFloat<px4::params::SIH_IZZ>) _sih_izz,
+	    (ParamFloat<px4::params::SIH_IXY>) _sih_ixy,
+	    (ParamFloat<px4::params::SIH_IXZ>) _sih_ixz,
+	    (ParamFloat<px4::params::SIH_IYZ>) _sih_iyz,
+	    (ParamFloat<px4::params::SIH_LOC_LAT0>) _sih_lat0,
+	    (ParamFloat<px4::params::SIH_LOC_LON0>) _sih_lon0,
+	    (ParamFloat<px4::params::SIH_LOC_H0>) _sih_h0,
+	    (ParamFloat<px4::params::SIH_DISTSNSR_MIN>) _sih_distance_snsr_min,
+	    (ParamFloat<px4::params::SIH_DISTSNSR_MAX>) _sih_distance_snsr_max,
+	    (ParamFloat<px4::params::SIH_DISTSNSR_OVR>) _sih_distance_snsr_override,
+	    (ParamFloat<px4::params::SIH_T_TAU>) _sih_thrust_tau,
+	    (ParamInt<px4::params::SIH_VEHICLE_TYPE>) _sih_vtype
 	)
 };

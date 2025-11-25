@@ -31,25 +31,25 @@
  *
  ****************************************************************************/
 
-/**
- * @file sih_params.c
- * Parameters for quadcopter X simulator in hardware.
- *
- * @author Romain Chiappinelli <romain.chiap@gmail.com>
- * February 2019
- */
+ /**
+  * @file sih_params.c
+  * Parameters for quadcopter X simulator in hardware.
+  *
+  * @author Romain Chiappinelli <romain.chiap@gmail.com>
+  * February 2019
+  */
 
-/**
- * Vehicle mass
- *
- * This value can be measured by weighting the quad on a scale.
- *
- * @unit kg
- * @min 0.0
- * @decimal 2
- * @increment 0.1
- * @group Simulation In Hardware
- */
+  /**
+   * Vehicle mass
+   *
+   * This value can be measured by weighting the quad on a scale.
+   *
+   * @unit kg
+   * @min 0.0
+   * @decimal 2
+   * @increment 0.1
+   * @group Simulation In Hardware
+   */
 PARAM_DEFINE_FLOAT(SIH_MASS, 2.8f);
 
 /**
@@ -147,7 +147,7 @@ PARAM_DEFINE_FLOAT(SIH_IYZ, 0.0f);
  * @increment 0.5
  * @group Simulation In Hardware
  */
-PARAM_DEFINE_FLOAT(SIH_T_MAX,40.0f);
+PARAM_DEFINE_FLOAT(SIH_T_MAX, 40.0f);
 
 /**
  * Max propeller torque
