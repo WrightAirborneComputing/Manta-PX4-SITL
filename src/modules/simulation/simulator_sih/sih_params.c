@@ -337,3 +337,23 @@ PARAM_DEFINE_FLOAT(SIH_T_TAU, 0.05f);
  * @group Simulation In Hardware
  */
 PARAM_DEFINE_INT32(SIH_VEHICLE_TYPE, 2);
+
+/**
+ * simulated wind speed
+ *
+ * constant wind speed at site
+ *
+ * @unit m/s
+ * @group Simulation In Hardware
+ */
+PARAM_DEFINE_FLOAT(SIH_WIND_SPD, 0.0f);
+
+/**
+ * simulated wind direction
+ *
+ * constant wind direction at site
+ *
+ * @unit degrees (0 => North)
+ * @group Simulation In Hardware
+ */
+PARAM_DEFINE_FLOAT(SIH_WIND_DIR, 0.0f);
