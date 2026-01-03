@@ -70,7 +70,7 @@ public:
 	static matrix::Vector3f noiseGauss3f(float stdx, float stdy, float stdz);
 
 private:
-	void parameters_updated();
+	void parameters_updated(bool);
 
 	// simulated sensors
 	PX4Accelerometer _px4_accel{1310988}; // 1310988: DRV_IMU_DEVTYPE_SIM, BUS: 1, ADDR: 1, TYPE: SIMULATION
@@ -96,6 +96,7 @@ private:
 	static constexpr float RHO = 1.225f; 	// air density at sea level [kg/m^3]
 
 	void init_variables();
+	void check_reset(float, float, float, float);
 
 	// read the motor signals outputted from the mixer
 	void read_motors(const float dt);
@@ -218,5 +219,7 @@ private:
 	    (ParamFloat<px4::params::SIH_DISTSNSR_OVR>) _sih_distance_snsr_override,
 	    (ParamFloat<px4::params::SIH_T_TAU>) _sih_thrust_tau,
 	    (ParamInt<px4::params::SIH_VEHICLE_TYPE>) _sih_vtype
-	)
+	    (ParamFloat<px4::params::SIH_WIND_SPD>) _sih_wind_spd,
+	    (ParamFloat<px4::params::SIH_WIND_DIR>) _sih_wind_dir,
+	    )
 };
