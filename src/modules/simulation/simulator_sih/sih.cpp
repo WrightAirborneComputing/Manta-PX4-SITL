@@ -32,7 +32,7 @@ void Sih::run()
     _px4_gyro.set_temperature(T1_C);
 
     init_variables();
-    parameters_updated();
+    parameters_updated(false);
 
     const hrt_abstime task_start = hrt_absolute_time();
     _last_run = task_start;
@@ -162,7 +162,7 @@ void Sih::sensor_step()
 
 	// update parameters from storage
 	updateParams();
-	parameters_updated();
+	parameters_updated(false);
     }
 
     perf_begin(_loop_perf);
@@ -192,9 +192,10 @@ void Sih::sensor_step()
     perf_end(_loop_perf);
 }
 
-void Sih::parameters_updated()
+void Sih::parameters_updated(bool force_reset)
 {
     if (!_lpos_ref.isInitialized()
+	|| force_reset
 	|| (fabsf(static_cast<float>(_lpos_ref.getProjectionReferenceLat()) - _sih_lat0.get()) > FLT_EPSILON)
 	|| (fabsf(static_cast<float>(_lpos_ref.getProjectionReferenceLon()) - _sih_lon0.get()) > FLT_EPSILON)
 	|| (fabsf(_lpos_ref_alt - _sih_h0.get()) > FLT_EPSILON)) {
@@ -244,7 +245,50 @@ void Sih::init_variables()
     _q_E = Quatf(Eulerf(0.f, -M_PI_2_F, 0.f));
     _w_B = Vector3f(0.0f, 0.0f, 0.0f);
 
-    _u[0] = _u[1] = _u[2] = _u[3] = 0.0f;
+    for (int i = 0; i < NUM_ACTUATORS_MAX; i++) {
+	_u[i] = 0.0f;
+    }
+
+    _Fa_E.setAll(0.f);
+    _Ma_B.setAll(0.f);
+    _T_B.setAll(0.f);
+    _Mt_B.setAll(0.f);
+    _specific_force_E.setAll(0.f);
+    _v_E_dot.setAll(0.f);
+    _v_N_dot.setAll(0.f);
+    _grounded = false;
+}
+
+void Sih::check_reset(float left_throt,float right_throt,float left_elev,float right_elev)
+{
+    static bool _reset_triggered = false;
+    static int  _reset_count = 0;
+
+    // Check for reset trigger
+    const float throt_limit = 0.001f;
+    const float elev_limit = -0.990f;
+    // printf("Throt[%f / %f] Elev[%f / %f]\n", (double)left_throt, (double)right_throt, (double)left_elev, (double)right_elev);
+    if ((left_throt < throt_limit) && (right_throt < throt_limit) && (left_elev < elev_limit)) {
+	// Start reset state machine
+	if (!_reset_triggered) {
+	    printf("*** RESET START ***\n");
+	    _reset_triggered = true;
+	    _reset_count = 0;
+	}
+    }
+
+    // Run reset state machine
+    if (_reset_triggered) {
+	if (_reset_count < 500) {
+	    init_variables();
+	    parameters_updated(true);
+	    _reset_count++;
+	}
+	else {
+	    _reset_triggered = false;
+	    printf("*** RESET END ***\n");
+	}
+    }
 }
 
 void Sih::read_motors(const float dt)
@@ -279,6 +323,9 @@ void Sih::generate_force_and_torques()
     float left_throt = _u[0];
     float right_throt = _u[1];
 
+    // Check for external reset
+    check_reset(left_throt, right_throt, left_elev, right_elev);
+
     // Kinematics and altitude
     const Vector3f v_B = _q_E.rotateVectorInverse(_v_E);
     const float& alt = _lla.altitude();
@@ -300,11 +347,6 @@ void Sih::generate_force_and_torques()
 
     _prop_interaction.update(_prop_left.get_rpm(), _prop_right.get_rpm());
 
-    // printf("%.1f,%.1f,%.3f,%.1f,%.3f,%.1f\n", 
-    //     (double)_wing_left.get_airspeed(), (double)_wing_left.get_alpha(),
-    //     (double)left_throt, (double)_prop_left.get_rpm(),
-    //     (double)right_throt, (double)_prop_right.get_rpm());
-
     // Component forces (in body frame)
     const Vector3f Fa_B =
 	_wing_left.get_Fa() + _wing_right.get_Fa() +
@@ -323,6 +365,7 @@ void Sih::generate_force_and_torques()
 	_prop_interaction.get_Ma();
 
     // printf("Throt[%.2f/%.2f Elev[%.2f/%.2f] \n", (double)left_throt, (double)right_throt, (double)left_elev, (double)right_elev);
+    //printf("Fa[%.2f/%.2f/%.2f] Ma[%.2f/%.2f/%.2f] \n", (double)_Fa_E(0), (double)_Fa_E(1), (double)_Fa_E(2), (double)_Ma_B(0), (double)_Ma_B(1), (double)_Ma_B(2));
 }
 
 float Sih::computeGravity(const double lat)
@@ -359,6 +402,13 @@ void Sih::equations_of_motion(const float dt)
     }
     else {
 	_grounded = false;
+    }
+
+    if (_grounded) {
+	// Lock the vehicle in place when grounded
+	_v_E(0) = 0.f;
+	_v_E(1) = 0.f;
+	_w_B.setAll(0.f);
     }
 
     sum_of_forces_E += ground_force_E;
